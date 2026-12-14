@@ -9,6 +9,7 @@ type Props = {
   onPressDream?: (dream: Dream) => void;
   refreshing?: boolean;
   onRefresh?: () => void;
+  emptyMessage?: string;
 };
 
 function summary(dream: Dream): string {
@@ -16,7 +17,13 @@ function summary(dream: Dream): string {
   return `${formatDate(dream.dreamDate)} · ${DREAM_TYPE_LABELS[dream.type]} · ${tags}`;
 }
 
-export default function DreamList({ dreams, onPressDream, refreshing = false, onRefresh }: Props) {
+export default function DreamList({
+  dreams,
+  onPressDream,
+  refreshing = false,
+  onRefresh,
+  emptyMessage = 'Aucun rêve pour le moment.',
+}: Props) {
   const theme = useTheme();
 
   return (
@@ -28,7 +35,7 @@ export default function DreamList({ dreams, onPressDream, refreshing = false, on
       contentContainerStyle={styles.content}
       ListEmptyComponent={
         <Text style={[styles.empty, { color: theme.textSecondary }]}>
-          Aucun rêve pour le moment.
+          {emptyMessage}
         </Text>
       }
       renderItem={({ item }) => (
