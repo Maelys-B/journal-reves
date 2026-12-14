@@ -122,3 +122,39 @@ export async function createDream(db: SQLiteDatabase, input: DreamInput): Promis
   });
   return id;
 }
+
+export async function updateDream(db: SQLiteDatabase, id: string, input: DreamInput): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE dreams
+       SET text = ?, dream_date = ?, type = ?, tone = ?, clarity = ?, characters = ?, search_text = ?, updated_at = ?
+       WHERE id = ?`,
+      input.text,
+      input.dreamDate,
+      input.type,
+      input.tone,
+      input.clarity,
+      JSON.stringify(input.characters),
+      buildSearchText(input),
+      new Date().toISOString(),
+      id,
+    );
+    await linkTags(db, id, input.tags);
+  });
+}
+
+export async function deleteDream(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM dreams WHERE id = ?', id);
+}
+
+export function dreamToInput(dream: Dream): DreamInput {
+  return {
+    text: dream.text,
+    dreamDate: dream.dreamDate,
+    type: dream.type,
+    tone: dream.tone,
+    clarity: dream.clarity,
+    characters: [...dream.characters],
+    tags: dream.tags.map((tag) => tag.label),
+  };
+}
