@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Screen } from '@/components/Screen';
 import { type StatBar, StatBars } from '@/components/StatBars';
+import { TONE_ICONS, TYPE_ICONS } from '@/constants/icons';
 import { type DreamStats, getDreamStats } from '@/data/dream-repository';
 import { useTheme } from '@/hooks/use-theme';
 import { DREAM_TYPE_LABELS, TONE_LABELS } from '@/types/dream';
@@ -23,11 +24,13 @@ function toBars(stats: DreamStats) {
       key: item.key,
       label: DREAM_TYPE_LABELS[item.key],
       count: item.count,
+      icon: TYPE_ICONS[item.key],
     })),
     byTone: stats.byTone.map<StatBar>((item) => ({
       key: item.key,
       label: TONE_LABELS[item.key],
       count: item.count,
+      icon: TONE_ICONS[item.key],
     })),
     topTags: stats.topTags.map<StatBar>((tag) => ({
       key: tag.id,

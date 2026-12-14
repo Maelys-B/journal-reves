@@ -7,6 +7,7 @@ export const Colors = {
     textSecondary: '#60646C',
     error: '#C62828',
     tint: '#208AEF',
+    onTint: '#ffffff',
   },
   dark: {
     text: '#ffffff',
@@ -16,6 +17,7 @@ export const Colors = {
     textSecondary: '#B0B4BA',
     error: '#FF6B6B',
     tint: '#4DA3FF',
+    onTint: '#000000',
   },
 } as const;
 

@@ -1,11 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
+import type { IconName } from '@/constants/icons';
 import { useTheme } from '@/hooks/use-theme';
 
 export type StatBar = {
   key: string;
   label: string;
   count: number;
+  icon?: IconName;
 };
 
 type Props = {
@@ -30,6 +33,7 @@ export function StatBars({ title, bars, emptyMessage = 'Aucune donnée.' }: Prop
             style={styles.row}
             accessible
             accessibilityLabel={`${bar.label} : ${bar.count}`}>
+            {bar.icon ? <Icon name={bar.icon} size={16} color={theme.tint} /> : null}
             <Text style={[styles.label, { color: theme.text }]} numberOfLines={1}>
               {bar.label}
             </Text>

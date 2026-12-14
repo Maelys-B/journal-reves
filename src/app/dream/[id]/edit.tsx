@@ -7,6 +7,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import DreamForm from '@/components/DreamForm';
 import { deleteDream, dreamToInput, getDream, updateDream } from '@/data/dream-repository';
 import { useTheme } from '@/hooks/use-theme';
+import { errorFeedback, successFeedback, warningFeedback } from '@/lib/haptics';
 import type { Dream } from '@/types/dream';
 
 export default function EditDreamScreen() {
@@ -36,6 +37,7 @@ export default function EditDreamScreen() {
 
   const handleDelete = async () => {
     if (!confirming) {
+      warningFeedback();
       setConfirming(true);
       return;
     }
@@ -43,9 +45,11 @@ export default function EditDreamScreen() {
     setDeleteError(null);
     try {
       await deleteDream(db, id);
-      router.back();
+      successFeedback();
+      router.dismissTo('/journal');
     } catch (error) {
       console.error(error);
+      errorFeedback();
       setDeleteError('La suppression a échoué. Réessaie.');
       setDeleting(false);
     }
