@@ -182,3 +182,82 @@ export function dreamToInput(dream: Dream): DreamInput {
     tags: dream.tags.map((tag) => tag.label),
   };
 }
+
+export type CountByKey<K extends string> = { key: K; count: number };
+
+export type TagCount = Tag & { count: number };
+
+export type MonthCount = { month: string; count: number };
+
+export type CharacterCount = { key: string; label: string; count: number };
+
+export type DreamStats = {
+  total: number;
+  byType: CountByKey<DreamType>[];
+  byTone: CountByKey<Tone>[];
+  topTags: TagCount[];
+  topCharacters: CharacterCount[];
+  lucidByMonth: MonthCount[];
+};
+
+type CharacterGroup = { dreamIds: Set<string>; spellings: Map<string, number> };
+
+function mostUsedSpelling(spellings: Map<string, number>): string {
+  return [...spellings].sort((a, b) => b[1] - a[1])[0][0];
+}
+
+async function countCharacters(db: SQLiteDatabase, limit: number): Promise<CharacterCount[]> {
+  const rows = await db.getAllAsync<{ dream_id: string; name: string }>(
+    `SELECT d.id AS dream_id, trim(c.value) AS name
+     FROM dreams d, json_each(d.characters) c
+     WHERE trim(c.value) <> ''`,
+  );
+
+  const groups = new Map<string, CharacterGroup>();
+  for (const row of rows) {
+    const key = normalizeLabel(row.name);
+    if (!key) continue;
+    const group = groups.get(key) ?? { dreamIds: new Set<string>(), spellings: new Map<string, number>() };
+    group.dreamIds.add(row.dream_id);
+    group.spellings.set(row.name, (group.spellings.get(row.name) ?? 0) + 1);
+    groups.set(key, group);
+  }
+
+  return [...groups]
+    .map(([key, group]) => ({
+      key,
+      label: mostUsedSpelling(group.spellings),
+      count: group.dreamIds.size,
+    }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'))
+    .slice(0, limit);
+}
+
+export async function getDreamStats(db: SQLiteDatabase, topLimit = 5): Promise<DreamStats> {
+  const totalRow = await db.getFirstAsync<{ total: number }>('SELECT COUNT(*) AS total FROM dreams');
+  const byType = await db.getAllAsync<CountByKey<DreamType>>(
+    'SELECT type AS key, COUNT(*) AS count FROM dreams GROUP BY type ORDER BY count DESC',
+  );
+  const byTone = await db.getAllAsync<CountByKey<Tone>>(
+    'SELECT tone AS key, COUNT(*) AS count FROM dreams GROUP BY tone ORDER BY count DESC',
+  );
+  const topTags = await db.getAllAsync<TagCount>(
+    `SELECT t.id, t.label, COUNT(*) AS count
+     FROM tags t
+     JOIN dream_tags dt ON dt.tag_id = t.id
+     GROUP BY t.id
+     ORDER BY count DESC, t.label
+     LIMIT ?`,
+    topLimit,
+  );
+  const topCharacters = await countCharacters(db, topLimit);
+  const lucidByMonth = await db.getAllAsync<MonthCount>(
+    `SELECT substr(dream_date, 1, 7) AS month, COUNT(*) AS count
+     FROM dreams
+     WHERE type = ?
+     GROUP BY month
+     ORDER BY month`,
+    'lucide',
+  );
+  return { total: totalRow?.total ?? 0, byType, byTone, topTags, topCharacters, lucidByMonth };
+}
