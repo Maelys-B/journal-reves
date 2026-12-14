@@ -8,7 +8,7 @@ export type DreamFilters = {
   query?: string;
   type?: DreamType;
   tone?: Tone;
-  tagId?: string;
+  tagIds?: string[];
 };
 
 type DreamRow = {
@@ -96,9 +96,9 @@ export async function searchDreams(db: SQLiteDatabase, filters: DreamFilters = {
     where.push('d.tone = ?');
     params.push(filters.tone);
   }
-  if (filters.tagId) {
+  for (const tagId of filters.tagIds ?? []) {
     where.push('d.id IN (SELECT dream_id FROM dream_tags WHERE tag_id = ?)');
-    params.push(filters.tagId);
+    params.push(tagId);
   }
 
   const sql = `${SELECT_DREAMS}

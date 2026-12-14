@@ -1,8 +1,14 @@
-import { Host, TextInput, useNativeState } from '@expo/ui';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { IconChoice } from '@/components/IconChoice';
-import { type IconOption, TONE_OPTIONS, TYPE_OPTIONS } from '@/constants/icons';
+import { Icon } from '@/components/Icon';
+import { IconChoice, IconMultiChoice } from '@/components/IconChoice';
+import {
+  CLEAR_TEXT_ICON,
+  type IconOption,
+  SEARCH_ICON,
+  TONE_OPTIONS,
+  TYPE_OPTIONS,
+} from '@/constants/icons';
 import type { DreamFilters as Filters } from '@/data/dream-repository';
 import { useTheme } from '@/hooks/use-theme';
 import type { DreamType, Tag, Tone } from '@/types/dream';
@@ -25,23 +31,40 @@ const TONE_FILTERS = withAll<Tone>(TONE_OPTIONS);
 
 export default function DreamFilters({ value, tags, onChange }: Props) {
   const theme = useTheme();
-  const query = useNativeState(value.query ?? '');
 
-  const tagFilters = withAll(tags.map((tag) => ({ value: tag.id, label: `#${tag.label}` })));
-  const selectedTag = value.tagId && tags.some((tag) => tag.id === value.tagId) ? value.tagId : ALL;
+  const tagOptions = tags.map((tag) => ({ value: tag.id, label: `#${tag.label}` }));
+  const selectedTags = (value.tagIds ?? []).filter((tagId) => tags.some((tag) => tag.id === tagId));
 
   return (
     <View style={styles.container}>
-      <Host matchContents={{ vertical: true }} colorScheme={theme.scheme} style={{ width: '100%' }}>
+      <View
+        style={[
+          styles.search,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.backgroundSelected },
+        ]}>
+        <Icon name={SEARCH_ICON} size={20} color={theme.textSecondary} />
         <TextInput
-          value={query}
+          value={value.query ?? ''}
           onChangeText={(text) => onChange({ ...value, query: text })}
-          placeholder="Rechercher : mot-clé, personnage, tag…"
+          placeholder="Rechercher un rêve, un personnage, un tag…"
+          placeholderTextColor={theme.textSecondary}
           accessibilityLabel="Rechercher"
           autoCapitalize="none"
-          style={{ width: '100%' }}
+          autoCorrect={false}
+          returnKeyType="search"
+          selectionColor={theme.tint}
+          style={[styles.input, { color: theme.text }]}
         />
-      </Host>
+        {value.query ? (
+          <Pressable
+            onPress={() => onChange({ ...value, query: undefined })}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Effacer la recherche">
+            <Icon name={CLEAR_TEXT_ICON} size={18} color={theme.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
       <IconChoice<DreamType | All>
         label="Type"
         options={TYPE_FILTERS}
@@ -55,11 +78,12 @@ export default function DreamFilters({ value, tags, onChange }: Props) {
         onChange={(tone) => onChange({ ...value, tone: tone === ALL ? undefined : tone })}
       />
       {tags.length > 0 ? (
-        <IconChoice<string>
-          label="Tag"
-          options={tagFilters}
-          value={selectedTag}
-          onChange={(tagId) => onChange({ ...value, tagId: tagId === ALL ? undefined : tagId })}
+        <IconMultiChoice
+          label="Tags"
+          allLabel="Tous"
+          options={tagOptions}
+          values={selectedTags}
+          onChange={(tagIds) => onChange({ ...value, tagIds: tagIds.length ? tagIds : undefined })}
         />
       ) : null}
     </View>
@@ -68,4 +92,14 @@ export default function DreamFilters({ value, tags, onChange }: Props) {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: 16, paddingBottom: 8, gap: 10 },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    minHeight: 46,
+  },
+  input: { flex: 1, fontSize: 16, paddingVertical: 10 },
 });
