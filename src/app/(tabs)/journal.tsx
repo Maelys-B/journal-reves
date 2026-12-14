@@ -22,7 +22,7 @@ function fetchJournal(db: SQLiteDatabase, filters: Filters): Promise<[Dream[], T
 }
 
 function hasActiveFilters(filters: Filters): boolean {
-  return Boolean(filters.query?.trim() || filters.type || filters.tone || filters.tagId);
+  return Boolean(filters.query?.trim() || filters.type || filters.tone || filters.tagIds?.length);
 }
 
 export default function JournalScreen() {
@@ -40,8 +40,10 @@ export default function JournalScreen() {
       setDreams(found);
       setTags(used);
       setLoadError(false);
-      if (filters.tagId && !used.some((tag) => tag.id === filters.tagId)) {
-        setFilters({ ...filters, tagId: undefined });
+      const selected = filters.tagIds ?? [];
+      const kept = selected.filter((tagId) => used.some((tag) => tag.id === tagId));
+      if (kept.length !== selected.length) {
+        setFilters({ ...filters, tagIds: kept.length ? kept : undefined });
       }
     },
     [filters],

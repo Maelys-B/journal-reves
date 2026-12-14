@@ -53,3 +53,11 @@ export const TONE_OPTIONS: IconOption<Tone>[] = TONES.map((tone) => ({
   label: TONE_LABELS[tone],
   icon: TONE_ICONS[tone],
 }));
+
+export const SEARCH_ICON: IconName = { ios: 'magnifyingglass', android: 'search', web: 'search' };
+
+export const CLEAR_TEXT_ICON: IconName = {
+  ios: 'xmark.circle.fill',
+  android: 'cancel',
+  web: 'cancel',
+};
