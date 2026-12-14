@@ -6,6 +6,9 @@ import type { Dream, DreamInput, DreamType, Tag, Tone } from '@/types/dream';
 
 export type DreamFilters = {
   query?: string;
+  type?: DreamType;
+  tone?: Tone;
+  tagId?: string;
 };
 
 type DreamRow = {
@@ -85,6 +88,18 @@ export async function searchDreams(db: SQLiteDatabase, filters: DreamFilters = {
     where.push('d.search_text LIKE ?');
     params.push(`%${word}%`);
   }
+  if (filters.type) {
+    where.push('d.type = ?');
+    params.push(filters.type);
+  }
+  if (filters.tone) {
+    where.push('d.tone = ?');
+    params.push(filters.tone);
+  }
+  if (filters.tagId) {
+    where.push('d.id IN (SELECT dream_id FROM dream_tags WHERE tag_id = ?)');
+    params.push(filters.tagId);
+  }
 
   const sql = `${SELECT_DREAMS}
     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
@@ -93,6 +108,15 @@ export async function searchDreams(db: SQLiteDatabase, filters: DreamFilters = {
 
   const rows = await db.getAllAsync<DreamRow>(sql, params);
   return rows.map(rowToDream);
+}
+
+export async function listTags(db: SQLiteDatabase): Promise<Tag[]> {
+  const tags = await db.getAllAsync<Tag>(
+    `SELECT DISTINCT t.id, t.label
+     FROM tags t
+     JOIN dream_tags dt ON dt.tag_id = t.id`,
+  );
+  return tags.sort((a, b) => a.label.localeCompare(b.label, 'fr'));
 }
 
 export async function getDream(db: SQLiteDatabase, id: string): Promise<Dream | null> {
